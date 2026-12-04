@@ -13,7 +13,7 @@ niti podatkov s spletne učilnice. Te najdeš na
 |---|---|
 | `zapiski/` | Zapiski za kviz: od strani na Wikipediji do urejenih tabel |
 | `kviz/` | 6 vaj v slogu DN1 (stran *Slovenija na Pesmi Evrovizije*) z navodili, rešitvami in kontrolnimi rezultati |
-| `resitve/` | Rešitve vaj 0, 9 in 10 |
+| `resitve/` | Rešitve vaj 0–6, 9, 10, izpitov 2024–2025 (3 roki) in DN2 2024/25 |
 | `tools/` | Generator strani (`build_site.py`) in predloga (`predloga.html`) |
 | `podatki/` | Lokalni podatki (ni v gitu, glej spodaj) |
 
@@ -26,7 +26,9 @@ install.packages(c("tidyverse", "rvest", "nlme"))
 source("kviz/k1_nastopi.R")   # bere neposredno z Wikipedije
 ```
 
-- `resitve/vaja9.R` potrebuje `podatki/tabele_vaje9.RData` (s spletne učilnice).
+- Podatke s spletne učilnice shrani v mapo `podatki/`:
+  `tabele_vaje9.RData` (vaja 9), `tabele_predsedniki.RData` (`tabele.RData` za izpite in DN2),
+  `imena-moski.csv`, `imena-zenske.csv`, `izidi.xlsx`, `05I2004S_20221025-231704.xlsx`.
 - Vaje za kviz za delo brez povezave: shrani stran (Ctrl+S) in nastavi
   `Sys.setenv(EVROVIZIJA_VIR = "pot/do/strani.html")`.
 - Kontrolni rezultati veljajo za stanje strani 4. 12. 2026. Če se Wikipedija spremeni,
