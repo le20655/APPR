@@ -106,7 +106,8 @@ def main() -> None:
             dokumenti.append(beri(pot, vrsta))
 
     vrstni_red = {"zapiski": 0, "kviz": 1, "vaja": 2, "pomožno": 3}
-    dokumenti.sort(key=lambda d: (vrstni_red[d["vrsta"]], d["datoteka"]))
+    naravno = lambda t: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", t)]
+    dokumenti.sort(key=lambda d: (vrstni_red[d["vrsta"]], naravno(d["datoteka"])))
 
     podatki = json.dumps(dokumenti, ensure_ascii=False).replace("</", "<\\/")
     html = PREDLOGA.read_text(encoding="utf-8").replace("/*__PODATKI__*/[]", podatki)

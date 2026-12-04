@@ -4,11 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APPR · rešitve, zapiski in regex kalkulator</title>
+<script>
+(() => {
+  let t = null;
+  try { t = localStorage.getItem("appr-tema"); } catch (e) {}
+  if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "temna" : "svetla";
+  document.documentElement.dataset.tema = t;
+})();
+</script>
 <style>
 :root {
   --bg: #f7f7f5; --panel: #ffffff; --ink: #1d2327; --muted: #667075; --line: #e3e4e0;
   --accent: #1f5f8b; --accent-soft: #e6eef4; --hit: #fff1a8; --hit2: #c9ecd4;
   --code-bg: #fbfbfa; --kom: #7b8287; --niz: #a1471a; --st: #6b3fa0; --fn: #1f5f8b;
+  --polje: #ffffff; --ln: #a7adb1; --fn-hl: #ffd966; --na-accent: #ffffff; --napaka: #a32020; --opozorilo: #8a5a00;
+  --senca: 0 1px 2px rgba(0,0,0,.04);
+  color-scheme: light;
+}
+:root[data-tema="temna"] {
+  --bg: #15181b; --panel: #1c2024; --ink: #e3e6e8; --muted: #959ea5; --line: #2e3439;
+  --accent: #7cb5e0; --accent-soft: #1f3241; --hit: #5e4f0e; --hit2: #1f4a33;
+  --code-bg: #181b1e; --kom: #7f8a92; --niz: #e3a27a; --st: #c3a3f0; --fn: #7cb5e0;
+  --polje: #121518; --ln: #5b646b; --fn-hl: #6b5a12; --na-accent: #0f1a22; --napaka: #ff8f8f; --opozorilo: #e8c26e;
+  --senca: none;
+  color-scheme: dark;
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
 }
 * { box-sizing: border-box; }
@@ -24,15 +43,15 @@ nav button.aktiven { background: var(--accent-soft); color: var(--accent); font-
 #pogled-iskanje { grid-template-columns: 330px 1fr; height: calc(100vh - 53px); }
 aside { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 16px; }
 main { overflow-y: auto; padding: 22px 30px 60px; }
-input[type=text], input[type=search], textarea, select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+input[type=text], input[type=search], textarea, select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--polje); color: var(--ink); }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
 .namig { color: var(--muted); font-size: 12.5px; margin: 6px 0 14px; }
 .namig code { font-size: 12px; }
 h2.razdelek { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
 .cipi { display: flex; flex-wrap: wrap; gap: 5px; }
-.cip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 9px; font-size: 12.5px; cursor: pointer; color: var(--ink); font-family: inherit; }
-.cip.izbran { background: var(--accent); border-color: var(--accent); color: #fff; }
-.cip .st { color: var(--muted); margin-left: 3px; } .cip.izbran .st { color: #d6e4ee; }
+.cip { border: 1px solid var(--line); background: var(--polje); border-radius: 999px; padding: 2px 9px; font-size: 12.5px; cursor: pointer; color: var(--ink); font-family: inherit; }
+.cip.izbran { background: var(--accent); border-color: var(--accent); color: var(--na-accent); }
+.cip .st { color: var(--muted); margin-left: 3px; } .cip.izbran .st { color: var(--na-accent); opacity: .75; }
 .vrste label { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-size: 13.5px; }
 ul.seznam { list-style: none; margin: 0; padding: 0; }
 ul.seznam li { padding: 7px 9px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
@@ -51,14 +70,14 @@ main h2 { margin: 0 0 4px; font-size: 22px; }
 .koda .v { display: flex; }
 .koda .v.zadetek { background: var(--hit); }
 .koda .v.cilj { background: var(--hit2); }
-.koda .n { flex: 0 0 46px; text-align: right; padding-right: 12px; color: #a7adb1; user-select: none; }
+.koda .n { flex: 0 0 46px; text-align: right; padding-right: 12px; color: var(--ln); user-select: none; }
 .koda .t { white-space: pre; padding-right: 16px; }
 .koda .kom { color: var(--kom); font-style: italic; }
 .koda .niz { color: var(--niz); }
 .koda .st { color: var(--st); }
 .koda .fn { color: var(--fn); cursor: pointer; }
 .koda .fn:hover { text-decoration: underline; }
-.koda .fn.oznacena { background: #ffd966; border-radius: 3px; }
+.koda .fn.oznacena { background: var(--fn-hl); border-radius: 3px; }
 .odlomek { margin-bottom: 18px; }
 .odlomek h3 { font-size: 15px; margin: 0 0 2px; cursor: pointer; color: var(--accent); }
 .prazno { color: var(--muted); padding: 40px 0; text-align: center; }
@@ -79,10 +98,10 @@ label.polje { display: block; font-size: 12.5px; color: var(--muted); margin: 10
 #rx-besedilo { min-height: 160px; resize: vertical; }
 .stikala { display: flex; gap: 16px; margin-top: 10px; font-size: 13.5px; flex-wrap: wrap; }
 .zetoni { display: flex; flex-wrap: wrap; gap: 5px; }
-.zetoni button { font: 12.5px var(--mono); border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 3px 7px; cursor: pointer; }
+.zetoni button { font: 12.5px var(--mono); border: 1px solid var(--line); background: var(--polje); border-radius: 5px; padding: 3px 7px; cursor: pointer; }
 .zetoni button:hover { border-color: var(--accent); color: var(--accent); }
-.napaka { color: #a32020; font-size: 13.5px; margin-top: 8px; }
-.opozorilo { color: #8a5a00; font-size: 13px; margin-top: 6px; }
+.napaka { color: var(--napaka); font-size: 13.5px; margin-top: 8px; }
+.opozorilo { color: var(--opozorilo); font-size: 13px; margin-top: 6px; }
 .rkoda { font: 13px var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; word-break: break-all; }
 .rezultat { font: 13px/1.6 var(--mono); }
 .rezultat .elem { border-bottom: 1px dashed var(--line); padding: 4px 0; }
@@ -93,10 +112,32 @@ table.skupine { border-collapse: collapse; font: 12.5px var(--mono); margin-top:
 table.skupine td, table.skupine th { border: 1px solid var(--line); padding: 2px 6px; }
 .razlage dt { font-family: var(--mono); font-size: 13px; float: left; width: 120px; clear: left; }
 .razlage dd { margin: 0 0 4px 125px; font-size: 13px; color: var(--muted); }
-.gumb { font: inherit; border: 1px solid var(--accent); color: var(--accent); background: #fff; border-radius: 6px; padding: 7px 14px; cursor: pointer; margin-top: 6px; }
+.gumb { font: inherit; border: 1px solid var(--accent); color: var(--accent); background: var(--polje); border-radius: 6px; padding: 7px 14px; cursor: pointer; margin-top: 6px; }
 .gumb:hover { background: var(--accent-soft); }
-.kopiraj { float: right; font-size: 12px; border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+.kopiraj { float: right; font-size: 12px; border: 1px solid var(--line); background: var(--polje); border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+header .desno { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.ikona { border: 1px solid var(--line); background: var(--polje); color: var(--ink); border-radius: 6px; height: 32px; min-width: 32px; padding: 0 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 13px system-ui, sans-serif; text-decoration: none; }
+.ikona:hover { border-color: var(--accent); color: var(--accent); }
+.ikona svg { width: 16px; height: 16px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.iskalnik-ovoj { position: relative; }
+.iskalnik-ovoj kbd { position: absolute; right: 9px; top: 8px; font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; pointer-events: none; }
+.iskalnik-ovoj input:focus + kbd, .iskalnik-ovoj input:not(:placeholder-shown) + kbd { display: none; }
+.filtri { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--muted); margin: 10px 0 0; min-height: 20px; }
+.povezava { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; padding: 0; }
+.povezava:hover { text-decoration: underline; }
+.kartica, .navodilo, .koda { box-shadow: var(--senca); }
+.koda-ovoj { position: relative; }
+.koda-ovoj .kopiraj-kodo { position: absolute; top: 6px; right: 6px; opacity: 0; transition: opacity .15s; }
+.koda-ovoj:hover .kopiraj-kodo, .kopiraj-kodo:focus-visible { opacity: 1; }
+.drobtine { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.mobilno-filtri { display: none; }
 @media (max-width: 860px) {
+  header { flex-wrap: wrap; gap: 10px; padding: 10px 14px; }
+  header h1 span { display: none; }
+  main { padding: 16px; }
+  .mobilno-filtri { display: inline-flex; }
+  aside.zaprto .zlozljivo { display: none; }
   #pogled-iskanje, #pogled-regex { grid-template-columns: 1fr; height: auto; }
   aside { border-right: 0; border-bottom: 1px solid var(--line); }
 }
@@ -109,25 +150,39 @@ table.skupine td, table.skupine th { border: 1px solid var(--line); padding: 2px
     <button data-pogled="iskanje" class="aktiven">Rešitve in zapiski</button>
     <button data-pogled="regex">Regex kalkulator</button>
   </nav>
+  <div class="desno">
+    <a class="ikona" href="https://github.com/le20655/APPR" title="Repozitorij na GitHubu" aria-label="GitHub">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    </a>
+    <button class="ikona" id="preklop-teme" title="Svetla / temna tema" aria-label="Preklopi temo"></button>
+  </div>
 </header>
 
 <section id="pogled-iskanje" class="pogled aktiven">
-  <aside>
-    <input id="iskalnik" type="search" list="seznam-funkcij" placeholder="Funkcija ali besedilo, npr. pivot_longer" autocomplete="off">
+  <aside class="zaprto">
+    <div class="iskalnik-ovoj">
+      <input id="iskalnik" type="search" list="seznam-funkcij" placeholder="Funkcija ali besedilo, npr. pivot_longer" autocomplete="off" aria-label="Iskanje">
+      <kbd>/</kbd>
+    </div>
     <datalist id="seznam-funkcij"></datalist>
     <div class="namig">Ime funkcije (npr. <code>str_match</code>) pokaže vse njene uporabe. Drugo besedilo išče po navodilih in kodi; šumniki niso obvezni.</div>
-
+    <div class="filtri"><span id="povzetek"></span><button class="povezava" id="pocisti" hidden>Počisti filtre</button></div>
+    <button class="ikona mobilno-filtri" id="mobilno-filtri" aria-expanded="false">Filtri in kazalo</button>
+    <div class="zlozljivo">
     <h2 class="razdelek">Vir</h2>
     <div class="vrste" id="vrste"></div>
 
     <h2 class="razdelek">Teme</h2>
     <div class="cipi" id="teme"></div>
+    </div>
 
     <h2 class="razdelek">Dokumenti</h2>
     <ul class="seznam" id="dokumenti"></ul>
 
+    <div class="zlozljivo">
     <h2 class="razdelek">Kazalo funkcij</h2>
     <div class="funkcije-kazalo" id="kazalo"></div>
+    </div>
   </aside>
   <main id="vsebina"></main>
 </section>
@@ -230,12 +285,15 @@ function osvetli(vrstica, oznaciFn) {
   }
   return izhod + esc(vrstica.slice(zadnji));
 }
+let stevecBlokov = 0; const kodaBlokov = {};
 function blokKode(vrstice, { zacetek = 1, zadetki = new Set(), cilj = null, fn = null } = {}) {
-  return `<div class="koda">${vrstice.map((v, i) => {
+  const id = "k" + (++stevecBlokov);
+  kodaBlokov[id] = vrstice.join("\n");
+  return `<div class="koda-ovoj"><button class="kopiraj kopiraj-kodo" data-kopiraj="${id}">Kopiraj</button><div class="koda">${vrstice.map((v, i) => {
     const n = zacetek + i;
     const cls = n === cilj ? "v cilj" : zadetki.has(n) ? "v zadetek" : "v";
     return `<div class="${cls}" id="L${n}"><span class="n">${n}</span><span class="t">${osvetli(v, fn) || " "}</span></div>`;
-  }).join("")}</div>`;
+  }).join("")}</div></div>`;
 }
 
 // ---------- filtriranje ----------
@@ -276,6 +334,9 @@ function izrisiStranskiStolpec() {
     `<button class="cip ${stanje.teme.has(t) ? "izbran" : ""}" data-tema="${esc(t)}">${esc(t)}<span class="st">${steviloTem[t]}</span></button>`).join("");
 
   const docs = filtrirani();
+  const aktivni = stanje.poizvedba.trim() || stanje.teme.size || stanje.vrste.size < Object.keys(VRSTE).length;
+  $("#povzetek").textContent = `${docs.length} od ${DOKUMENTI.length} dokumentov`;
+  $("#pocisti").hidden = !aktivni;
   $("#dokumenti").innerHTML = docs.length ? docs.map(d => {
     const z = zadetkiVDok(d).size;
     return `<li data-dok="${d.id}" class="${stanje.dok === d.id && !stanje.fn ? "izbran" : ""}">
@@ -369,16 +430,20 @@ function osvezi() {
 }
 
 // ---------- URL (#dok=..., #fn=..., #regex) ----------
-function zapisiHash() {
+function zapisiHash(nov = false) {
   const p = new URLSearchParams();
   if (stanje.fn) p.set("fn", stanje.fn);
   else if (stanje.dok) { p.set("dok", stanje.dok); if (stanje.vrstica) p.set("v", stanje.vrstica); }
   if (stanje.teme.size) p.set("teme", [...stanje.teme].join(","));
-  history.replaceState(null, "", "#" + p.toString());
+  const h = "#" + p.toString();
+  if (h === location.hash) return;
+  nov ? history.pushState(null, "", h) : history.replaceState(null, "", h);
 }
 function preberiHash() {
   const h = location.hash.slice(1);
   if (h === "regex") return preklopi("regex");
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("aktiven", b.dataset.pogled === "iskanje"));
+  document.querySelectorAll(".pogled").forEach(x => x.classList.toggle("aktiven", x.id === "pogled-iskanje"));
   const p = new URLSearchParams(h);
   stanje.fn = p.get("fn"); stanje.dok = p.get("dok"); stanje.vrstica = p.get("v") ? +p.get("v") : null;
   stanje.teme = new Set((p.get("teme") || "").split(",").filter(Boolean));
@@ -387,6 +452,13 @@ function preberiHash() {
 
 // ---------- dogodki ----------
 document.addEventListener("click", e => {
+  const k = e.target.closest("[data-kopiraj]");
+  if (k) {
+    navigator.clipboard.writeText(kodaBlokov[k.dataset.kopiraj]).then(() => {
+      k.textContent = "Kopirano"; setTimeout(() => k.textContent = "Kopiraj", 1200);
+    });
+    return;
+  }
   const o = e.target.closest("[data-odkrij]");
   if (o) { stanje.odkrito.add(o.dataset.odkrij); return osvezi(); }
   const t = e.target.closest("[data-fn],[data-dok],[data-tema],[data-pogled]");
@@ -399,7 +471,10 @@ document.addEventListener("click", e => {
   } else if (t.dataset.tema) {
     const x = t.dataset.tema; stanje.teme.has(x) ? stanje.teme.delete(x) : stanje.teme.add(x);
   }
-  zapisiHash(); osvezi();
+  zapisiHash(true); osvezi();
+  if ((t.dataset.fn || t.dataset.dok) && matchMedia("(max-width: 860px)").matches) {
+    $("#vsebina").scrollIntoView({ behavior: "smooth" });
+  }
 });
 document.addEventListener("change", e => {
   if (e.target.dataset.vrsta) {
@@ -416,7 +491,8 @@ $("#iskalnik").addEventListener("input", e => {
 function preklopi(pogled) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("aktiven", b.dataset.pogled === pogled));
   document.querySelectorAll(".pogled").forEach(s => s.classList.toggle("aktiven", s.id === "pogled-" + pogled));
-  if (pogled === "regex") { history.replaceState(null, "", "#regex"); regexIzracunaj(); } else zapisiHash();
+  if (pogled === "regex") { if (location.hash !== "#regex") history.pushState(null, "", "#regex"); regexIzracunaj(); }
+  else zapisiHash(true);
 }
 
 // =====================================================================
@@ -594,6 +670,43 @@ $("#rx-zetoni").addEventListener("click", e => {
   regexIzracunaj();
 });
 $("#rx-kopiraj").addEventListener("click", () => navigator.clipboard.writeText($("#rx-rkoda").textContent));
+
+$("#pocisti").addEventListener("click", () => {
+  stanje.poizvedba = ""; $("#iskalnik").value = ""; stanje.teme.clear();
+  stanje.vrste = new Set(Object.keys(VRSTE)); stanje.fn = null;
+  zapisiHash(true); osvezi();
+});
+$("#mobilno-filtri").addEventListener("click", e => {
+  const aside = $("#pogled-iskanje aside"), zaprto = aside.classList.toggle("zaprto");
+  e.currentTarget.setAttribute("aria-expanded", String(!zaprto));
+});
+
+const IKONA_SONCE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const IKONA_LUNA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+function pokaziIkonoTeme() {
+  const temna = document.documentElement.dataset.tema === "temna";
+  $("#preklop-teme").innerHTML = temna ? IKONA_SONCE : IKONA_LUNA;
+  $("#preklop-teme").title = temna ? "Preklopi na svetlo temo" : "Preklopi na temno temo";
+}
+$("#preklop-teme").addEventListener("click", () => {
+  const nova = document.documentElement.dataset.tema === "temna" ? "svetla" : "temna";
+  document.documentElement.dataset.tema = nova;
+  try { localStorage.setItem("appr-tema", nova); } catch (e) {}
+  pokaziIkonoTeme();
+});
+pokaziIkonoTeme();
+
+document.addEventListener("keydown", e => {
+  const vPolju = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (e.key === "/" && !vPolju) {
+    e.preventDefault();
+    if (!$("#pogled-iskanje").classList.contains("aktiven")) preklopi("iskanje");
+    $("#iskalnik").focus(); $("#iskalnik").select();
+  } else if (e.key === "Escape" && document.activeElement === $("#iskalnik")) {
+    $("#iskalnik").value = ""; stanje.poizvedba = ""; stanje.fn = null; zapisiHash(); osvezi();
+  }
+});
+window.addEventListener("popstate", () => { stanje.poizvedba = ""; $("#iskalnik").value = ""; preberiHash(); osvezi(); });
 
 // ---------- zagon ----------
 preberiHash();

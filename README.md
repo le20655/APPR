@@ -50,6 +50,8 @@ python tools/build_site.py      # ustvari site/index.html
 - **Po temah:** vsaka datoteka ima v 2. vrstici `# teme: rvest, regex, ...`; teme so filtri.
 - **Besedilo:** išče po navodilih in kodi, šumniki niso obvezni.
 - Pri vajah za kviz je rešitev skrita, dokler je ne odpreš.
+- Bližnjici: `/` skoči v iskalnik, `Esc` ga počisti. Gumb Nazaj v brskalniku deluje.
+- Svetla/temna tema (gumb desno zgoraj); privzeto sledi nastavitvi sistema.
 
 ### Regex kalkulator
 Teče samo v brskalniku (JavaScript), brez AI in brez pošiljanja podatkov.
