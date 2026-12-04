@@ -1,0 +1,18 @@
+# Podatki s spletne učilnice in posnetki strani – ne objavljaj
+podatki/
+*.RData
+*.rds
+*.xlsx
+*.csv
+
+# Zgrajena stran (zgradi jo GitHub Actions)
+site/
+
+# R / RStudio
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+
+# Python
+__pycache__/
